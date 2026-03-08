@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Greenhouse Quote Generator</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+        body { background: linear-gradient(135deg, #1a472a 0%, #2d5a3d 100%); min-height: 100vh; padding: 20px; }
+        .container { max-width: 800px; margin: 0 auto; background: white; border-radius: 16px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+        .header { background: #1a472a; color: white; padding: 30px; text-align: center; }
+        .header h1 { font-size: 1.8rem; margin-bottom: 8px; }
+        .header p { opacity: 0.9; }
+        .content { padding: 30px; }
+        .form-group { margin-bottom: 20px; }
+        label { display: block; font-weight: 600; margin-bottom: 8px; color: #333; }
+        input, select, textarea { width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 1rem; transition: border-color 0.3s; }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: #1a472a; }
+        .products { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-top: 10px; }
+        .product-item { display: flex; align-items: center; padding: 12px; border: 2px solid #e0e0e0; border-radius: 8px; cursor: pointer; transition: all 0.3s; }
+        .product-item:hover { border-color: #1a472a; }
+        .product-item.selected { background: #1a472a; color: white; border-color: #1a472a; }
+        .product-item input { width: auto; margin-right: 10px; }
+        .buttons { display: flex; gap: 12px; margin-top: 24px; }
+        button { flex: 1; padding: 14px; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: transform 0.2s; }
+        button:hover { transform: translateY(-2px); }
+        .btn-primary { background: #1a472a; color: white; }
+        .btn-secondary { background: #f0f0f0; color: #333; }
+        #quote-preview { display: none; margin-top: 30px; padding: 30px; background: #f9f9f9; border-radius: 12px; border: 2px solid #1a472a; }
+        #quote-preview.show { display: block; }
+        .quote-header { display: flex; justify-content: space-between; margin-bottom: 20px; padding-bottom: 20px; border-bottom: 2px solid #ddd; }
+        .quote-total { font-size: 1.5rem; font-weight: bold; color: #1a472a; text-align: right; margin-top: 20px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🌿 Greenhouse Quote Generator</h1>
+            <p>Create professional quotes in seconds</p>
+        </div>
+        <div class="content">
+            <div class="form-group">
+                <label>Customer Name</label>
+                <input type="text" id="customerName" placeholder="Enter customer name">
+            </div>
+            <div class="form-group">
+                <label>Select Products</label>
+                <div class="products">
+                    <label class="product-item">
+                        <input type="checkbox" value="Classic 4m²" data-price="450"> Classic 4m² - €450
+                    </label>
+                    <label class="product-item">
+                        <input type="checkbox" value="Classic 8m²" data-price="780"> Classic 8m² - €780
+                    </label>
+                    <label class="product-item">
+                        <input type="checkbox" value="Pro 12m²" data-price="1200"> Pro 12m² - €1200
+                    </label>
+                    <label class="product-item">
+                        <input type="checkbox" value="Pro 20m²" data-price="1850"> Pro 20m² - €1850
+                    </label>
+                    <label class="product-item">
+                        <input type="checkbox" value="Base Kit" data-price="120"> Base Kit - €120
+                    </label>
+                    <label class="product-item">
+                        <input type="checkbox" value="Shelf Set" data-price="85"> Shelf Set - €85
+                    </label>
+                    <label class="product-item">
+                        <input type="checkbox" value="Auto Vent" data-price="65"> Auto Vent - €65
+                    </label>
+                    <label class="product-item">
+                        <input type="checkbox" value="Installation" data-price="200"> Installation - €200
+                    </label>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Notes</label>
+                <textarea id="notes" rows="3" placeholder="Additional notes..."></textarea>
+            </div>
+            <div class="buttons">
+                <button class="btn-secondary" onclick="clearForm()">Clear</button>
+                <button class="btn-primary" onclick="generateQuote()">Generate Quote</button>
+            </div>
+            
+            <div id="quote-preview">
+                <div class="quote-header">
+                    <div>
+                        <h2>Quote</h2>
+                        <p id="preview-customer"></p>
+                    </div>
+                    <div style="text-align: right;">
+                        <p id="preview-date"></p>
+                    </div>
+                </div>
+                <div id="preview-items"></div>
+                <div class="quote-total" id="preview-total"></div>
+                <div id="preview-notes" style="margin-top: 20px; color: #666;"></div>
+                <div class="buttons" style="margin-top: 20px;">
+                    <button class="btn-secondary" onclick="window.print()">Print / Save PDF</button>
+                    <button class="btn-primary" onclick="copyQuote()">Copy to Clipboard</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.querySelectorAll('.product-item').forEach(item => {
+            item.addEventListener('click', (e) => {
+                if (e.target.type !== 'checkbox') {
+                    const cb = item.querySelector('input');
+                    cb.checked = !cb.checked;
+                }
+                item.classList.toggle('selected', item.querySelector('input').checked);
+            });
+        });
+
+        function clearForm() {
+            document.getElementById('customerName').value = '';
+            document.getElementById('notes').value = '';
+            document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+                cb.checked = false;
+                cb.closest('.product-item').classList.remove('selected');
+            });
+            document.getElementById('quote-preview').classList.remove('show');
+        }
+
+        function generateQuote() {
+            const customer = document.getElementById('customerName').value || 'Customer';
+            const notes = document.getElementById('notes').value;
+            const checkboxes = document.querySelectorAll('input[type="checkbox"]:checked');
+            
+            let items = [];
+            let total = 0;
+            checkboxes.forEach(cb => {
+                items.push({ name: cb.value, price: parseInt(cb.dataset.price) });
+                total += parseInt(cb.dataset.price);
+            });
+
+            if (items.length === 0) {
+                alert('Please select at least one product');
+                return;
+            }
+
+            document.getElementById('preview-customer').textContent = customer;
+            document.getElementById('preview-date').textContent = new Date().toLocaleDateString();
+            
+            let itemsHtml = '<table style="width: 100%;">';
+            items.forEach(item => {
+                itemsHtml += `<tr><td style="padding: 8px 0;">${item.name}</td><td style="text-align: right;">€${item.price}</td></tr>`;
+            });
+            itemsHtml += '</table>';
+            
+            document.getElementById('preview-items').innerHTML = itemsHtml;
+            document.getElementById('preview-total').textContent = `Total: €${total}`;
+            document.getElementById('preview-notes').textContent = notes ? `Notes: ${notes}` : '';
+            
+            document.getElementById('quote-preview').classList.add('show');
+        }
+
+        function copyQuote() {
+            const customer = document.getElementById('customerName').value || 'Customer';
+            const total = document.getElementById('preview-total').textContent;
+            const text = `Greenhouse Quote\nCustomer: ${customer}\n${document.getElementById('preview-items').textContent}\n${total}`;
+            navigator.clipboard.writeText(text).then(() => alert('Quote copied!'));
+        }
+    </script>
+</body>
+</html>
